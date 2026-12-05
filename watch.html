@@ -13,12 +13,12 @@
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
   button { font: inherit; color: inherit; }
-  .frame { max-width: 1320px; margin: 0 auto; border-left: 1px dashed var(--line); border-right: 1px dashed var(--line); min-height: 100vh; }
-  nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 32px; border-bottom: 1px dashed var(--line); }
+  .frame { width: 100%; min-height: 100vh; }
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 48px; }
   nav a { text-decoration: none; color: var(--ink); }
   nav b { font: 500 17px var(--serif); }
   nav span a { color: var(--muted); font-size: 13px; margin-left: 22px; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 32px; }
+  .wrap { max-width: min(100%, calc(72vh * 16 / 9 + 96px)); margin: 0 auto; padding: 32px 48px; }
   h1 { font: 400 32px/1.1 var(--serif); margin: 0 0 4px; }
   .sub { font: 12px var(--mono); color: var(--muted); margin-bottom: 18px; letter-spacing: 0.03em; }
 
