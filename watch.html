@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surgical Jev · Recordings</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23257de0'/%3E%3C/svg%3E">
+<style>
+  :root { --bg: #f9f8f4; --card: #fff; --ink: #15171a; --muted: #6b7079; --line: #dcdad3; --blue: #257de0; --blue-fill: rgba(37,125,224,0.10);
+          --red: #dc3b3c; --green: #0c8a3a; --amber: #b86e00;
+          --serif: "Tiempos Headline", "Iowan Old Style", Georgia, serif; --mono: ui-monospace, "SF Mono", Consolas, monospace; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  button { font: inherit; color: inherit; }
+  .frame { max-width: 1320px; margin: 0 auto; border-left: 1px dashed var(--line); border-right: 1px dashed var(--line); min-height: 100vh; }
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 32px; border-bottom: 1px dashed var(--line); }
+  nav a { text-decoration: none; color: var(--ink); }
+  nav b { font: 500 17px var(--serif); }
+  nav span a { color: var(--muted); font-size: 13px; margin-left: 22px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 32px; }
+  h1 { font: 400 32px/1.1 var(--serif); margin: 0 0 4px; }
+  .sub { font: 12px var(--mono); color: var(--muted); margin-bottom: 18px; letter-spacing: 0.03em; }
+
+  .viewer { position: relative; background: #0d0f12; aspect-ratio: 16 / 9; }
+  .viewer video { width: 100%; height: 100%; display: block; object-fit: contain; cursor: pointer; }
+  .viewer::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 0 var(--red); transition: box-shadow 0.2s; pointer-events: none; }
+  .viewer.on::after { box-shadow: inset 0 0 0 4px var(--red); }
+  .lbox { position: absolute; border: 3px solid #ffd400; border-radius: 4px; box-shadow: 0 0 0 1px rgba(0,0,0,0.55); pointer-events: none; transition: left 0.15s, top 0.15s, width 0.15s, height 0.15s; }
+  .lbox span { position: absolute; left: -3px; bottom: 100%; margin-bottom: 3px; padding: 2px 7px; border-radius: 4px; background: #ffd400; color: #15171a; font-size: 12px; font-weight: 600; }
+  .pill { position: absolute; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 8px; padding: 8px 13px; border-radius: 999px; font: 600 14px/1 system-ui; background: rgba(13,15,18,0.78); color: #fff; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: #8fd19e; }
+  .viewer.on .pill { background: var(--red); }
+  .viewer.on .pill i { background: #fff; }
+  .lapse { position: absolute; top: 14px; right: 14px; font: 12px var(--mono); color: #fff; background: rgba(13,15,18,0.6); padding: 6px 9px; }
+  .bigplay { position: absolute; inset: 0; margin: auto; width: 64px; height: 64px; border-radius: 50%; border: 0; background: rgba(255,255,255,0.92); cursor: pointer; display: grid; place-items: center; }
+
+  .bar { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+  .play { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .time { font: 13px var(--mono); color: var(--muted); }
+  .conf { margin-left: auto; font: 13px var(--mono); color: var(--muted); }
+  .conf b { color: var(--blue); font-size: 15px; }
+  .chips { display: inline-flex; border: 1px solid var(--line); background: var(--card); }
+  .chips button { border: 0; background: none; padding: 6px 10px; font-size: 13px; cursor: pointer; color: var(--muted); }
+  .chips button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+  .track { position: relative; height: 64px; margin-top: 12px; background: var(--card); border: 1px solid var(--line); cursor: pointer; touch-action: none; }
+  .track canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); pointer-events: none; }
+  .hover { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); background: var(--ink); color: #fff; font: 12px var(--mono); padding: 3px 7px; white-space: nowrap; pointer-events: none; }
+
+  .libhead { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 48px 0 16px; flex-wrap: wrap; }
+  h2 { font: 400 26px var(--serif); margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+  .item { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; }
+  .thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #ddd; outline: 2px solid transparent; outline-offset: 2px; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .item[aria-current="true"] .thumb { outline-color: var(--blue); }
+  .item .t { margin-top: 8px; font-size: 14px; display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+  .item[aria-current="true"] .t > span:first-child { color: var(--blue); }
+  .tag { font: 600 10px/1 system-ui; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 6px; border: 1px solid currentColor; white-space: nowrap; color: var(--muted); }
+  .tag.good { color: var(--green); } .tag.warn { color: var(--amber); }
+  .item .m { font: 11px var(--mono); color: var(--muted); margin-top: 2px; }
+  :focus-visible { outline: 3px solid #ffd400; outline-offset: 2px; }
+  .fatal { max-width: 640px; margin: 80px auto; }
+</style>
+</head>
+<body>
+<div class="frame">
+<nav><a href="index.html"><b>Surgical Jev</b></a><span><a href="index.html">Home</a><a href="safety.html">Safety alerts</a></span></nav>
+<div class="wrap" id="app">
+  <h1 id="title"></h1>
+  <div class="sub" id="sub"></div>
+  <div class="viewer" id="viewer">
+    <video id="video" playsinline muted preload="auto"></video>
+    <div class="pill" aria-live="polite"><i></i><span id="pillText">Watching</span></div>
+    <div class="lbox" id="lbox" hidden><span>Lesion</span></div>
+    <div class="lapse" id="lapse" hidden></div>
+    <button class="bigplay" id="bigplay" type="button" aria-label="Play"><svg width="22" height="22" viewBox="0 0 14 14"><path d="M4 2l8 5-8 5z" fill="#15171a"/></svg></button>
+  </div>
+  <div class="bar">
+    <button class="play" id="play" type="button" aria-label="Play"></button>
+    <span class="time" id="time">0:00 / 0:00</span>
+    <span class="conf">CONFIDENCE <b id="conf">–</b></span>
+    <div class="chips" id="tracks" role="group" aria-label="Which alert"></div>
+    <div class="chips" id="speeds" role="group" aria-label="Playback speed"></div>
+  </div>
+  <div class="track" id="track" aria-label="Model confidence over the recording. Click or drag to move.">
+    <canvas id="canvas"></canvas><div class="head" id="head"></div><div class="hover" id="hover" hidden></div>
+  </div>
+
+  <div class="libhead"><h2>Recordings</h2><div class="chips" id="filters" role="group" aria-label="Show recordings"></div></div>
+  <div class="grid" id="grid"></div>
+</div>
+<div class="fatal" id="fatal" hidden></div>
+</div>
+
+<script>
+const GROUPS = { endo_lesion: "Lesion", endo_normal: "Normal", endo_operative: "Operations" };
+const PLAY = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2l8 5-8 5z" fill="#fff"/></svg>';
+const PAUSE = '<svg width="14" height="14" viewBox="0 0 14 14"><rect x="3" y="2" width="3" height="10" rx="1" fill="#fff"/><rect x="8" y="2" width="3" height="10" rx="1" fill="#fff"/></svg>';
+const $ = id => document.getElementById(id);
+const video = $("video");
+const S = { scenes: [], scene: null, track: 0, speed: 1, filter: "all" };
+const fmt = t => { t = Math.max(0, t); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = Math.floor(t % 60);
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`; };
+const within = (iv, t) => iv.find(([a, b]) => t >= a && t < b);
+const now = () => S.scene ? Math.min(S.scene.duration, video.currentTime * S.scene.time_scale) : 0;
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function name(s) {
+  if (s.group === "endo_lesion") return cap((s.title.split(",")[1] || s.title).trim());
+  if (s.group === "endo_normal") return "No lesion";
+  return "Hysterectomy " + (s.title.match(/video (\d+)/) || ["", ""])[1];
+}
+function outcome(s) {
+  const b = (s.badge || "").toLowerCase();
+  if (s.group === "endo_operative") { const m = b.match(/two adapters ([\d.]+)/); return { text: (m ? m[1] : b) + " / min", cls: "" }; }
+  if (b.includes("flagged")) return { text: "Found", cls: "good" };
+  if (b.includes("missed")) return { text: "Missed", cls: "warn" };
+  if (b.includes("false")) return { text: "False alarm", cls: "warn" };
+  if (b.includes("quiet")) return { text: "Quiet", cls: "good" };
+  return { text: s.badge || "", cls: "" };
+}
+
+async function load() {
+  let m;
+  try { const r = await fetch("bundle/manifest.json", { cache: "no-store" }); if (!r.ok) throw 0; m = await r.json(); }
+  catch (e) { $("app").hidden = true; $("fatal").hidden = false; $("fatal").textContent = "Could not load the recordings. Start demo/serve.py with --bundle."; return; }
+  S.scenes = m.scenes.filter(s => s.group in GROUPS);
+  $("filters").innerHTML = [["all", "All"], ...Object.entries(GROUPS)].map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="${k === "all"}">${v}</button>`).join("");
+  $("filters").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.filter = b.dataset.k; press("#filters", b); grid(); };
+  $("speeds").innerHTML = [1, 2, 4].map(v => `<button type="button" data-v="${v}" aria-pressed="${v === 1}">${v}×</button>`).join("");
+  $("speeds").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.speed = +b.dataset.v; video.playbackRate = S.speed; press("#speeds", b); };
+  $("play").innerHTML = PLAY;
+  const toggle = () => video.paused ? video.play() : video.pause();
+  $("play").onclick = toggle; $("bigplay").onclick = toggle; video.onclick = toggle;
+  video.onplay = () => { $("play").innerHTML = PAUSE; $("play").setAttribute("aria-label", "Pause"); $("bigplay").hidden = true; };
+  video.onpause = () => { $("play").innerHTML = PLAY; $("play").setAttribute("aria-label", "Play"); $("bigplay").hidden = false; };
+  video.onended = () => { const list = visible(), i = list.indexOf(S.scene); if (i >= 0 && i + 1 < list.length) openScene(list[i + 1].id, true); };
+  scrubber();
+  document.addEventListener("keydown", e => {
+    if (e.target.closest("button") && e.code === "Space") return;
+    if (e.code === "Space") { e.preventDefault(); toggle(); }
+    if (e.code === "ArrowRight" || e.code === "ArrowLeft") { e.preventDefault(); seek(now() + (e.code === "ArrowRight" ? 1 : -1) * Math.max(1, S.scene.duration / 60)); }
+  });
+  window.addEventListener("resize", () => { draw(); tick(true); });
+  const h = new URLSearchParams(location.hash.slice(1));                // #scene=<id>&t=<seconds>
+  const first = S.scenes.find(x => x.id === h.get("scene")) || S.scenes[0];
+  grid();
+  openScene(first.id, false, +(h.get("t") || 0));
+  requestAnimationFrame(loop);
+}
+
+const press = (sel, b) => document.querySelectorAll(sel + " button").forEach(x => x.setAttribute("aria-pressed", x === b));
+const visible = () => S.scenes.filter(s => S.filter === "all" || s.group === S.filter);
+
+function grid() {
+  $("grid").innerHTML = visible().map(s => {
+    const o = outcome(s);
+    return `<button class="item" type="button" data-id="${s.id}" aria-current="${S.scene && S.scene.id === s.id}">
+      <div class="thumb"><img loading="lazy" alt="" src="bundle/media/thumbs/${s.id}.jpg"></div>
+      <div class="t"><span>${name(s)}</span><span class="tag ${o.cls}">${o.text}</span></div>
+      <div class="m">${s.meta}</div></button>`;
+  }).join("");
+  $("grid").onclick = e => { const b = e.target.closest(".item"); if (b) { openScene(b.dataset.id, true); window.scrollTo({ top: 0, behavior: "smooth" }); } };
+}
+
+function openScene(id, autoplay, at) {
+  const s = S.scenes.find(x => x.id === id); S.scene = s;
+  document.querySelectorAll(".item").forEach(b => b.setAttribute("aria-current", b.dataset.id === id));
+  S.track = s.tracks.length - 1;
+  $("tracks").hidden = s.tracks.length < 2;
+  $("tracks").innerHTML = s.tracks.map((t, i) => `<button type="button" data-i="${i}" aria-pressed="${i === S.track}">${t.name === "Two adapters averaged" ? "Two models" : "One model"}</button>`).join("");
+  $("tracks").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.track = +b.dataset.i; press("#tracks", b); draw(); tick(true); };
+  $("lapse").hidden = !s.lapse; $("lapse").textContent = s.lapse ? `${s.lapse}× SPEED` : "";
+  const o = outcome(s);
+  $("title").textContent = name(s);
+  $("sub").textContent = [GROUPS[s.group].toUpperCase(), o.text.toUpperCase(), s.meta.toUpperCase()].join(" · ");
+  video.src = "bundle/" + s.video; video.playbackRate = S.speed;
+  video.onloadedmetadata = () => { if (at) video.currentTime = at / s.time_scale; draw(); tick(true); if (autoplay) video.play().catch(() => {}); };
+  draw(); tick(true);
+}
+
+function seek(t) { const s = S.scene; video.currentTime = Math.max(0, Math.min(s.duration - 0.05, t)) / s.time_scale; tick(true); }
+
+function scrubber() {
+  const el = $("track"); let drag = false;
+  const at = e => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  el.addEventListener("pointerdown", e => { drag = true; el.setPointerCapture(e.pointerId); seek(at(e) * S.scene.duration); });
+  el.addEventListener("pointermove", e => {
+    const f = at(e), s = S.scene, tr = s.tracks[S.track], t = f * s.duration;
+    const p = tr.p[Math.min(tr.p.length - 1, Math.floor(t / tr.dt))];
+    $("hover").hidden = false; $("hover").style.left = (f * 100) + "%"; $("hover").textContent = `${fmt(t)} · ${Math.round(100 * p)}%`;
+    if (drag) seek(t);
+  });
+  el.addEventListener("pointerup", () => { drag = false; });
+  el.addEventListener("pointerleave", () => { $("hover").hidden = true; });
+}
+
+function draw() {
+  const c = $("canvas"), s = S.scene; if (!s) return;
+  const tr = s.tracks[S.track], dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const top = 8, bot = H - 6, x = t => (t / s.duration) * W, y = p => bot - p * (bot - top);
+  g.fillStyle = "rgba(220,59,60,0.10)";                                 // alert on: shaded
+  for (const [a, b] of tr.alerts) g.fillRect(x(a), 0, Math.max(2, x(b) - x(a)), H);
+  const p = tr.p, n = p.length, cols = Math.max(1, Math.floor(W)), mean = [], max = [];
+  for (let px = 0; px < cols; px++) {
+    const i0 = Math.floor(px / cols * n), i1 = Math.max(i0 + 1, Math.floor((px + 1) / cols * n));
+    let s1 = 0, k = 0, hi = 0; for (let i = i0; i < i1 && i < n; i++) { s1 += p[i]; k++; hi = Math.max(hi, p[i]); }
+    mean.push(k ? s1 / k : 0); max.push(hi);
+  }
+  const dense = n > cols * 2, line = dense ? mean : max;
+  g.beginPath(); g.moveTo(0, bot); line.forEach((v, i) => g.lineTo(i + 0.5, y(v))); g.lineTo(cols, bot); g.closePath();
+  g.fillStyle = css("--blue-fill"); g.fill();
+  g.beginPath(); line.forEach((v, i) => i ? g.lineTo(i + 0.5, y(v)) : g.moveTo(0, y(v)));
+  g.strokeStyle = css("--blue"); g.lineWidth = dense ? 1.25 : 2; g.lineJoin = "round"; g.stroke();
+  if (tr.on != null) {
+    g.setLineDash([4, 4]); g.strokeStyle = css("--muted"); g.lineWidth = 1; g.beginPath(); g.moveTo(0, y(tr.on) + 0.5); g.lineTo(W, y(tr.on) + 0.5); g.stroke(); g.setLineDash([]);
+    g.fillStyle = css("--muted"); g.font = "11px ui-monospace, Consolas, monospace"; g.textAlign = "right"; g.fillText(`ALERT ${Math.round(tr.on * 100)}%`, W - 6, y(tr.on) + 13);
+  }
+}
+
+function tick() {
+  const s = S.scene; if (!s) return;
+  const tr = s.tracks[S.track], t = now(), i = Math.min(tr.p.length - 1, Math.max(0, Math.floor(t / tr.dt)));
+  const on = !!within(tr.alerts, t);
+  $("viewer").classList.toggle("on", on);
+  placeBox(on && tr.boxes ? tr.boxes[i] : null);
+  $("pillText").textContent = on ? "Lesion in view" : "Watching";
+  $("conf").textContent = Math.round(tr.p[i] * 100) + "%";
+  $("time").textContent = `${fmt(t)} / ${fmt(s.duration)}`;
+  $("head").style.left = (100 * t / s.duration) + "%";
+}
+
+function placeBox(b) {                                               // b: [x0, y0, x1, y1, peak] as fractions of the frame
+  const el = $("lbox");
+  if (!b || !video.videoWidth) { el.hidden = true; return; }
+  const V = $("viewer"), W = V.clientWidth, H = V.clientHeight, k = Math.min(W / video.videoWidth, H / video.videoHeight);
+  const w = video.videoWidth * k, h = video.videoHeight * k, ox = (W - w) / 2, oy = (H - h) / 2;
+  el.style.left = (ox + b[0] * w) + "px"; el.style.top = (oy + b[1] * h) + "px";
+  el.style.width = ((b[2] - b[0]) * w) + "px"; el.style.height = ((b[3] - b[1]) * h) + "px";
+  el.hidden = false;
+}
+
+let last = -1;
+function loop() { const t = video.currentTime; if (t !== last) { last = t; tick(); } requestAnimationFrame(loop); }
+load();
+</script>
+</body>
+</html>
