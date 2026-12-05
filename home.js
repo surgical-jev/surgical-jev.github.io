@@ -9,29 +9,28 @@ const scenes = m.scenes.filter(s => s.group.startsWith("endo_"));
 const byId = Object.fromEntries(scenes.map(s => [s.id, s]));
 const track = s => s.tracks[s.tracks.length - 1];             // operations: the two-adapter average
 
-/* ---------- hero: the frame as the model's 880 patches ---------- */
+/* ---------- hero: the frame as the model's 880 patches ----------
+   At the top of the page the patches fill the screen (a fixed canvas); scrolling down shrinks them into their place
+   under the headline, where the mosaic's own canvas takes over. One drawing, two places. */
 {
   const root = $("#mosaic"), video = root.querySelector("video"), cv = root.querySelector("canvas"), g = cv.getContext("2d");
+  const fly = $("#fly"), fg = fly.getContext("2d"), intro = $("#intro"), mark = intro.querySelector(".mark"), cue = intro.querySelector(".cue");
   const small = document.createElement("canvas"); small.width = COLS; small.height = ROWS;
   const sg = small.getContext("2d", { willReadFrequently: true });
   const s = byId[HERO], tr = track(s);
-  const born = Array.from({ length: COLS * ROWS }, () => Math.random() * 1400);   // intro: patches appear one by one
+  const born = Array.from({ length: COLS * ROWS }, () => Math.random() * 1400);   // patches appear one by one on load
   const t0 = performance.now();
-  let glow = new Float32Array(COLS * ROWS);
+  const glow = new Float32Array(COLS * ROWS);
   video.src = "bundle/" + s.video;
   if (!reduce) video.play().catch(() => {});
   root.querySelector(".peek").onclick = e => {
     const on = root.classList.toggle("show-video");
     e.target.textContent = on ? "Show the model's view" : "Show the video";
   };
-  function draw() {
-    const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-    if (cv.width !== W * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    const t = Math.min(s.duration, video.currentTime * s.time_scale), i = Math.min(tr.p.length - 1, Math.floor(t / tr.dt));
-    const on = !!within(tr.alerts, t), b = on && tr.boxes ? tr.boxes[i] : null;
-    let px = null;
-    if (video.readyState >= 2) { sg.drawImage(video, 0, 0, COLS, ROWS); px = sg.getImageData(0, 0, COLS, ROWS).data; }
+  const fadeIn = [document.querySelector("nav"), document.querySelector(".hero")];
+  const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const fit = (c, ctx, W, H) => { const dpr = devicePixelRatio || 1; if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); } ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H); };
+  function dots(ctx, x0, y0, W, H, px, b, grow) {
     const cw = W / COLS, ch = H / ROWS, age = reduce ? 1e9 : performance.now() - t0;
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const k = r * COLS + c;
@@ -39,13 +38,36 @@ const track = s => s.tracks[s.tracks.length - 1];             // operations: the
       if (!appear) continue;
       const L = px ? (0.299 * px[4 * k] + 0.587 * px[4 * k + 1] + 0.114 * px[4 * k + 2]) / 255 : 0.35;
       const inBox = b && c + 0.5 >= b[0] * COLS && c + 0.5 <= b[2] * COLS && r + 0.5 >= b[1] * ROWS && r + 0.5 <= b[3] * ROWS;
-      glow[k] += ((inBox ? 1 : 0) - glow[k]) * 0.12;                                // ease patches in and out of blue
+      if (grow) glow[k] += ((inBox ? 1 : 0) - glow[k]) * 0.12;                      // ease patches in and out of blue
       const rad = Math.min(cw, ch) * 0.46 * (0.18 + 0.82 * L) * appear * (1 + 0.15 * glow[k]);
       const grey = 150 - 70 * L;
       const R = grey + (37 - grey) * glow[k], G = grey + (125 - grey) * glow[k], B = grey + 30 * (1 - glow[k]) + (224 - grey - 30) * glow[k];
-      g.fillStyle = `rgba(${R | 0},${G | 0},${B | 0},${0.35 + 0.6 * Math.max(L, glow[k])})`;
-      g.beginPath(); g.arc(c * cw + cw / 2, r * ch + ch / 2, Math.max(0.6, rad), 0, 6.2832); g.fill();
+      ctx.fillStyle = `rgba(${R | 0},${G | 0},${B | 0},${0.35 + 0.6 * Math.max(L, glow[k])})`;
+      ctx.beginPath(); ctx.arc(x0 + c * cw + cw / 2, y0 + r * ch + ch / 2, Math.max(0.6, rad), 0, 6.2832); ctx.fill();
     }
+  }
+  function draw() {
+    const t = Math.min(s.duration, video.currentTime * s.time_scale), i = Math.min(tr.p.length - 1, Math.floor(t / tr.dt));
+    const on = !!within(tr.alerts, t), b = on && tr.boxes ? tr.boxes[i] : null;
+    let px = null;
+    if (video.readyState >= 2) { sg.drawImage(video, 0, 0, COLS, ROWS); px = sg.getImageData(0, 0, COLS, ROWS).data; }
+    const p = reduce ? 1 : Math.max(0, Math.min(1, scrollY / Math.max(1, intro.offsetHeight)));
+    const tgt = cv.getBoundingClientRect();
+    if (p < 1) {                                                                  // flying: from the full screen to the mosaic's place
+      const e = ease(p), Wv = innerWidth, Hv = innerHeight;
+      fit(fly, fg, Wv, Hv);
+      dots(fg, tgt.left * e, tgt.top * e, Wv + (tgt.width - Wv) * e, Hv + (tgt.height - Hv) * e, px, b, true);
+      fly.style.visibility = "visible"; cv.style.opacity = "0";
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+    } else {
+      fly.style.visibility = "hidden"; cv.style.opacity = "1";
+      fit(cv, g, cv.clientWidth, cv.clientHeight);
+      dots(g, 0, 0, cv.clientWidth, cv.clientHeight, px, b, true);
+    }
+    mark.style.opacity = String(Math.max(0, 1 - p * 2.5));
+    const f = Math.max(0, Math.min(1, (p - 0.6) / 0.35));                          // headline and menu arrive as the dots land
+    for (const el of fadeIn) { el.style.opacity = String(f); el.style.transform = `translateY(${(1 - f) * 16}px)`; }
+    cue.style.opacity = String(Math.max(0, 1 - p * 5));
     root.querySelector(".state").innerHTML = `MODEL VIEW · ${COLS * ROWS} PATCHES · ${t.toFixed(1)} S · ` +
       (on ? "<b>LESION IN VIEW</b>" : "WATCHING, NOTHING FLAGGED");
     requestAnimationFrame(draw);
@@ -125,43 +147,6 @@ document.querySelectorAll(".filters button").forEach(b => b.onclick = () => {
 });
 document.querySelectorAll("[data-open]").forEach(a => a.addEventListener("click", () => open(a.dataset.open)));
 list(); open(HERO); tick();
-
-/* ---------- intro: the model's view fills the screen, then dissolves as you scroll ---------- */
-{
-  const sec = $("#intro"), cv = sec.querySelector("canvas"), g = cv.getContext("2d"), mark = sec.querySelector(".mark"), cue = sec.querySelector(".cue");
-  const src = $("#mosaic video");
-  const sm = document.createElement("canvas"); sm.width = COLS; sm.height = ROWS;
-  const sg = sm.getContext("2d", { willReadFrequently: true });
-  const cut = Float32Array.from({ length: COLS * ROWS }, () => Math.random());    // the order in which dots leave
-  const born = Float32Array.from({ length: COLS * ROWS }, () => Math.random() * 1200);
-  const t0 = performance.now();
-  function frame() {
-    const r = sec.getBoundingClientRect(), H0 = innerHeight;
-    const p = Math.max(0, Math.min(1, -r.top / (0.75 * Math.max(1, r.height))));   // 0 at the top, 1 when three quarters have scrolled by
-    if (r.bottom > 0) {
-      const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
-      if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
-      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-      let px = null;
-      if (src.readyState >= 2) { sg.drawImage(src, 0, 0, COLS, ROWS); px = sg.getImageData(0, 0, COLS, ROWS).data; }
-      const cw = W / COLS, ch = H / ROWS, age = performance.now() - t0;
-      for (let rr = 0; rr < ROWS; rr++) for (let c = 0; c < COLS; c++) {
-        const k = rr * COLS + c;
-        const appear = Math.max(0, Math.min(1, (age - born[k]) / 500));
-        const leave = Math.max(0, Math.min(1, (0.2 + 0.8 * cut[k] - p) / 0.2));     // dots drop out in random order; the last leave at the end
-        const a = appear * leave; if (a <= 0) continue;
-        const L = px ? (0.299 * px[4 * k] + 0.587 * px[4 * k + 1] + 0.114 * px[4 * k + 2]) / 255 : 0.4;
-        const drift = (1 - leave) * 18;
-        g.fillStyle = `rgba(${150 - 70 * L | 0},${150 - 70 * L | 0},${160 - 60 * L | 0},${(0.3 + 0.6 * L) * a})`;
-        g.beginPath(); g.arc(c * cw + cw / 2, rr * ch + ch / 2 - drift, Math.max(0.6, Math.min(cw, ch) * 0.44 * (0.18 + 0.82 * L) * a), 0, 6.2832); g.fill();
-      }
-      mark.style.opacity = String(Math.max(0, 1 - p * 1.6));
-      cue.style.opacity = String(Math.max(0, 1 - p * 5));
-    }
-    requestAnimationFrame(frame);
-  }
-  if (!reduce) requestAnimationFrame(frame);
-}
 
 /* ---------- sections fade in as they come into view ---------- */
 {

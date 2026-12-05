@@ -102,31 +102,32 @@
   /* intro: full-screen dots that dissolve on scroll, then the page */
   .intro { position: relative; height: 100vh; }
   .intro .stick { position: relative; height: 100%; overflow: hidden; }
-  .intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #fly { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 5; }
   .intro .mark { position: absolute; left: 48px; top: 42%; font: 400 clamp(28px, 3.4vw, 46px)/1.1 var(--serif); color: var(--ink); background: var(--bg); padding: 18px 24px 16px; margin-left: -24px; }
   .intro .mark span { display: block; font: 13px var(--mono); color: var(--blue); margin-top: 10px; letter-spacing: 0.04em; }
   .intro .cue { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); font: 12px var(--mono); color: var(--muted); letter-spacing: 0.08em; animation: bob 1.6s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translate(-50%, 6px); } }
   .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.8s ease, transform 0.8s ease; }
   .reveal.in { opacity: 1; transform: none; }
-  @media (prefers-reduced-motion: reduce) { .intro { display: none; } .reveal { opacity: 1; transform: none; transition: none; } .intro .cue { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .intro, #fly { display: none; } .reveal { opacity: 1; transform: none; transition: none; } .intro .cue { animation: none; } }
 </style>
 </head>
 <body>
-<section class="intro" id="intro" aria-hidden="true"><div class="stick"><canvas></canvas>
+<canvas id="fly" aria-hidden="true"></canvas>
+<section class="intro" id="intro" aria-hidden="true"><div class="stick">
   <div class="mark">Surgical Jev<span>DECODING ENDOMETRIOSIS SURGERY, FRAME BY FRAME</span></div><div class="cue">SCROLL</div></div></section>
 <div class="frame">
   <nav><b>Surgical Jev</b><span><a href="#how">How it works</a><a href="#recordings">Recordings</a><a href="safety.html">Safety alerts</a><a class="box" href="#recordings">Watch</a></span></nav>
   <div class="rule"></div>
 
-  <section class="hero reveal">
+  <section class="hero">
     <div>
       <h1>A second look at every frame of <em>endometriosis</em> surgery</h1>
       <div class="btns"><a class="btn solid" href="#recordings">Watch it work</a><a class="btn" href="#how">How it was tested</a></div>
     </div>
   </section>
 
-  <div class="mosaic reveal" id="mosaic">
+  <div class="mosaic" id="mosaic">
     <video muted playsinline loop preload="auto" aria-hidden="true"></video>
     <canvas aria-label="The model's view of a recording: 880 patches per frame; patches it points to as a lesion turn blue"></canvas>
     <div class="state" aria-live="polite"></div>
