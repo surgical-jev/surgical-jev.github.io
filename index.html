@@ -99,21 +99,34 @@
     .cards, .nums, .limits { grid-template-columns: 1fr; } .nums > div, .limits > div { border-right: 0; }
     nav a:not(.box) { display: none; }
   }
+  /* intro: full-screen dots that dissolve on scroll, then the page */
+  .intro { position: relative; height: 100vh; }
+  .intro .stick { position: relative; height: 100%; overflow: hidden; }
+  .intro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .intro .mark { position: absolute; left: 48px; top: 42%; font: 400 clamp(28px, 3.4vw, 46px)/1.1 var(--serif); color: var(--ink); background: var(--bg); padding: 18px 24px 16px; margin-left: -24px; }
+  .intro .mark span { display: block; font: 13px var(--mono); color: var(--blue); margin-top: 10px; letter-spacing: 0.04em; }
+  .intro .cue { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); font: 12px var(--mono); color: var(--muted); letter-spacing: 0.08em; animation: bob 1.6s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translate(-50%, 6px); } }
+  .reveal { opacity: 0; transform: translateY(28px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) { .intro { display: none; } .reveal { opacity: 1; transform: none; transition: none; } .intro .cue { animation: none; } }
 </style>
 </head>
 <body>
+<section class="intro" id="intro" aria-hidden="true"><div class="stick"><canvas></canvas>
+  <div class="mark">Surgical Jev<span>DECODING ENDOMETRIOSIS SURGERY, FRAME BY FRAME</span></div><div class="cue">SCROLL</div></div></section>
 <div class="frame">
   <nav><b>Surgical Jev</b><span><a href="#how">How it works</a><a href="#recordings">Recordings</a><a href="safety.html">Safety alerts</a><a class="box" href="#recordings">Watch</a></span></nav>
   <div class="rule"></div>
 
-  <section class="hero">
+  <section class="hero reveal">
     <div>
       <h1>A second look at every frame of <em>endometriosis</em> surgery</h1>
       <div class="btns"><a class="btn solid" href="#recordings">Watch it work</a><a class="btn" href="#how">How it was tested</a></div>
     </div>
   </section>
 
-  <div class="mosaic" id="mosaic">
+  <div class="mosaic reveal" id="mosaic">
     <video muted playsinline loop preload="auto" aria-hidden="true"></video>
     <canvas aria-label="The model's view of a recording: 880 patches per frame; patches it points to as a lesion turn blue"></canvas>
     <div class="state" aria-live="polite"></div>
@@ -122,23 +135,23 @@
   <div class="under"></div>
 
   <div class="rule"></div>
-  <div class="nums" id="how">
+  <div class="nums reveal" id="how">
     <div><div class="n">0.94</div><div class="l">lesion vs normal, patients it never saw (0.90–0.97)</div></div>
     <div><div class="n">0.2 / min</div><div class="l">false alarms on normal video (0.0–0.5)</div></div>
     <div><div class="n">5 / s</div><div class="l">checks a second, 0.13 s each, one desktop graphics card</div></div>
   </div>
   <div class="rule"></div>
 
-  <div class="head"><h2>What it does</h2></div>
+  <div class="head reveal"><h2>What it does</h2></div>
   <div class="cards">
-    <div class="card"><div class="pic" data-thumb="glenda_v_2171_s_40-744"><span class="pill">Lesion in view</span></div><h3>Flags</h3><p>Says when a lesion comes into view.</p><a href="#recordings" data-open="glenda_v_2171_s_40-744">Watch →</a></div>
-    <div class="card"><div class="pic" data-thumb="glenda_v_4727_s_0-641" data-box="glenda_v_4727_s_0-641"><span class="pill">Lesion in view</span></div><h3>Points</h3><p>Boxes where, from the model's own view.</p><a href="#recordings" data-open="glenda_v_4727_s_0-641">Watch →</a></div>
-    <div class="card"><div class="pic" data-thumb="glenda_v_3570_s_1247-1816"><span class="pill q">Watching</span></div><h3>Stays quiet</h3><p>18 of 20 normal videos raise no alarm.</p><a href="#recordings" data-open="glenda_v_3570_s_1247-1816">Watch →</a></div>
+    <div class="card reveal"><div class="pic" data-thumb="glenda_v_2171_s_40-744"><span class="pill">Lesion in view</span></div><h3>Flags</h3><p>Says when a lesion comes into view.</p><a href="#recordings" data-open="glenda_v_2171_s_40-744">Watch →</a></div>
+    <div class="card reveal"><div class="pic" data-thumb="glenda_v_4727_s_0-641" data-box="glenda_v_4727_s_0-641"><span class="pill">Lesion in view</span></div><h3>Points</h3><p>Boxes where, from the model's own view.</p><a href="#recordings" data-open="glenda_v_4727_s_0-641">Watch →</a></div>
+    <div class="card reveal"><div class="pic" data-thumb="glenda_v_3570_s_1247-1816"><span class="pill q">Watching</span></div><h3>Stays quiet</h3><p>18 of 20 normal videos raise no alarm.</p><a href="#recordings" data-open="glenda_v_3570_s_1247-1816">Watch →</a></div>
   </div>
 
   <div class="rule"></div>
-  <div class="cat-title" id="recordings"><h2>Recordings</h2></div>
-  <div class="cat">
+  <div class="cat-title reveal" id="recordings"><h2>Recordings</h2></div>
+  <div class="cat reveal">
     <div class="list">
       <div class="filters" role="group" aria-label="Filter recordings">
         <button aria-pressed="true" data-g="all">All</button><button aria-pressed="false" data-g="endo_lesion">Lesion</button><button aria-pressed="false" data-g="endo_normal">Normal</button><button aria-pressed="false" data-g="endo_operative">Operations</button>
@@ -153,14 +166,14 @@
   </div>
 
   <div class="rule"></div>
-  <div class="limits">
+  <div class="limits reveal">
     <div><b>NOT YET</b>Tested in an operating room. All results are on recorded public video.</div>
     <div><b>NOT YET</b>Catching every lesion: 69% of lesion clips are flagged.</div>
     <div><b>NOT YET</b>Shown to find lesions in full operations; those videos have no lesion labels.</div>
   </div>
   <div class="rule"></div>
 
-  <div class="end"><canvas id="endTex" aria-hidden="true"></canvas>
+  <div class="end reveal"><canvas id="endTex" aria-hidden="true"></canvas>
     <div><h2>See more</h2><div class="btns" style="justify-content:center"><a class="btn solid" href="watch.html">Full viewer</a><a class="btn" href="safety.html">Safety alerts</a><a class="btn" href="rate.html">How often to check</a></div></div>
   </div>
   <div class="rule"></div>

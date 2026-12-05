@@ -125,3 +125,51 @@ document.querySelectorAll(".filters button").forEach(b => b.onclick = () => {
 });
 document.querySelectorAll("[data-open]").forEach(a => a.addEventListener("click", () => open(a.dataset.open)));
 list(); open(HERO); tick();
+
+/* ---------- intro: the model's view fills the screen, then dissolves as you scroll ---------- */
+{
+  const sec = $("#intro"), cv = sec.querySelector("canvas"), g = cv.getContext("2d"), mark = sec.querySelector(".mark"), cue = sec.querySelector(".cue");
+  const src = $("#mosaic video");
+  const sm = document.createElement("canvas"); sm.width = COLS; sm.height = ROWS;
+  const sg = sm.getContext("2d", { willReadFrequently: true });
+  const cut = Float32Array.from({ length: COLS * ROWS }, () => Math.random());    // the order in which dots leave
+  const born = Float32Array.from({ length: COLS * ROWS }, () => Math.random() * 1200);
+  const t0 = performance.now();
+  function frame() {
+    const r = sec.getBoundingClientRect(), H0 = innerHeight;
+    const p = Math.max(0, Math.min(1, -r.top / (0.75 * Math.max(1, r.height))));   // 0 at the top, 1 when three quarters have scrolled by
+    if (r.bottom > 0) {
+      const dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+      if (cv.width !== W * dpr || cv.height !== H * dpr) { cv.width = W * dpr; cv.height = H * dpr; }
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+      let px = null;
+      if (src.readyState >= 2) { sg.drawImage(src, 0, 0, COLS, ROWS); px = sg.getImageData(0, 0, COLS, ROWS).data; }
+      const cw = W / COLS, ch = H / ROWS, age = performance.now() - t0;
+      for (let rr = 0; rr < ROWS; rr++) for (let c = 0; c < COLS; c++) {
+        const k = rr * COLS + c;
+        const appear = Math.max(0, Math.min(1, (age - born[k]) / 500));
+        const leave = Math.max(0, Math.min(1, (0.2 + 0.8 * cut[k] - p) / 0.2));     // dots drop out in random order; the last leave at the end
+        const a = appear * leave; if (a <= 0) continue;
+        const L = px ? (0.299 * px[4 * k] + 0.587 * px[4 * k + 1] + 0.114 * px[4 * k + 2]) / 255 : 0.4;
+        const drift = (1 - leave) * 18;
+        g.fillStyle = `rgba(${150 - 70 * L | 0},${150 - 70 * L | 0},${160 - 60 * L | 0},${(0.3 + 0.6 * L) * a})`;
+        g.beginPath(); g.arc(c * cw + cw / 2, rr * ch + ch / 2 - drift, Math.max(0.6, Math.min(cw, ch) * 0.44 * (0.18 + 0.82 * L) * a), 0, 6.2832); g.fill();
+      }
+      mark.style.opacity = String(Math.max(0, 1 - p * 1.6));
+      cue.style.opacity = String(Math.max(0, 1 - p * 5));
+    }
+    requestAnimationFrame(frame);
+  }
+  if (!reduce) requestAnimationFrame(frame);
+}
+
+/* ---------- sections fade in as they come into view ---------- */
+{
+  const els = document.querySelectorAll(".reveal");
+  if (reduce || !("IntersectionObserver" in window)) els.forEach(e => e.classList.add("in"));
+  else {
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
+    els.forEach(e => io.observe(e));
+  }
+  document.querySelectorAll(".cards .card").forEach((c, k) => { c.style.transition = `opacity 0.7s ease ${0.12 * k}s, transform 0.7s ease ${0.12 * k}s`; });
+}
